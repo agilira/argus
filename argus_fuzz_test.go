@@ -30,6 +30,7 @@ package argus
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"unicode"
@@ -246,30 +247,28 @@ func containsDangerousTraversal(path string) bool {
 	return false
 }
 
-// containsSystemFileAccess checks if a path attempts to access system files
+// containsSystemFileAccess checks if a path attempts to access system files.
+// It states the rule of ValidateSecurePath another way (by regular
+// expressions over the path's parts, / and \ alike), so the fuzzer checks
+// the rule and not the code against itself: the kernel's trees at the root
+// of an absolute path; /etc's account files, System32, Program Files and
+// the folders of credentials anywhere.
 func containsSystemFileAccess(path string) bool {
-	lowerPath := strings.ToLower(path)
-
-	systemPaths := []string{
-		"/etc/passwd",
-		"/etc/shadow",
-		"/etc/hosts",
-		"/proc/",
-		"/sys/",
-		"/dev/",
-		"windows/system32",
-		"windows\\system32",
-		"program files",
-		".ssh/",
-		".aws/",
-	}
-
-	for _, sysPath := range systemPaths {
-		if strings.Contains(lowerPath, sysPath) {
+	p := strings.ReplaceAll(strings.ToLower(path), "\\", "/")
+	for _, re := range systemFileRules {
+		if re.MatchString(p) {
 			return true
 		}
 	}
 	return false
+}
+
+var systemFileRules = []*regexp.Regexp{
+	regexp.MustCompile(`^/+(proc|sys|dev)(/|$)`),
+	regexp.MustCompile(`(^|/)\.(ssh|aws|docker)(/|$)`),
+	regexp.MustCompile(`(^|/)(program files|program files \(x86\)|system volume information)(/|$)`),
+	regexp.MustCompile(`(^|/)windows/+system32(/|$)`),
+	regexp.MustCompile(`(^|/)etc/+(passwd|shadow|hosts)`),
 }
 
 // containsWindowsDeviceName mirrors the EXACT logic from ValidateSecurePath

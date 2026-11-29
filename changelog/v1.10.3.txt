@@ -1,0 +1,41 @@
+argus v1.10.3 — the system places read by the path's parts
+==========================================================
+
+Released: 2026-11-29
+Commit:   (see git log)
+Authors:  Antonio Giordano
+
+STATUS: PATCH — no API change. One fix in ValidateSecurePath, proven by a
+test that failed before it; it refuses fewer good paths and more bad ones.
+
+
+FIXED
+-----
+
+1. ValidateSecurePath searched "/dev/", "/proc/" and "/sys/" anywhere in
+   the path: a project's dev, sys or proc folder was taken for the kernel's
+   (~/dev/project/config.yaml, ~/projects/sys/x.json were refused). The
+   path is now read by its parts, / and \ alike:
+   - /proc, /sys and /dev only at the root of an absolute path;
+   - /etc's passwd, shadow and hosts, with their backups (shadow-,
+     passwd.bak), and Windows' System32, wherever they appear;
+   - Program Files, Program Files (x86), System Volume Information and the
+     folders of credentials (.ssh, .aws, .docker) wherever they appear, at
+     the end of the path too: ~/.ssh without a trailing separator passed.
+   The error names the place as before ("access to system file/directory
+   not allowed: ...").
+
+
+QUALITY GATES
+-------------
+
+  gofmt -l .                      PASS (clean)
+  go vet ./...                    PASS
+  go test -race .                 PASS
+  submodules build, vet           PASS
+  staticcheck / errcheck / gosec  PASS
+  FuzzValidateSecurePath 30s      PASS; its model of the rule is now
+                                  written as regular expressions over the
+                                  path's parts, not as the same code
+  regression tests: sensitive_regression_test.go (ordinary folders named
+  dev, sys, proc accepted; the places above refused in any case)

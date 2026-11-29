@@ -1355,6 +1355,48 @@ func (w *Watcher) GetCacheStats() CacheStats {
 // SECURITY: PATH VALIDATION AND SANITIZATION FUNCTIONS
 // =============================================================================
 
+// sensitivePlace names the system or credential place a lowercase path
+// reaches, "" none. It reads the path by its parts, with / and \ both
+// separators: the kernel's trees (/proc, /sys, /dev) only at the root of
+// an absolute path, since a folder named dev, sys or proc elsewhere is
+// an ordinary folder (~/dev/project); /etc's account files (passwd,
+// shadow, hosts and their backups), Windows' System32, Program Files and
+// System Volume Information, and the folders of credentials (.ssh, .aws,
+// .docker) wherever they appear, at the end of the path too.
+func sensitivePlace(lowerPath string) string {
+	p := strings.ReplaceAll(lowerPath, "\\", "/")
+	parts := strings.FieldsFunc(p, func(r rune) bool { return r == '/' })
+	if strings.HasPrefix(p, "/") && len(parts) > 0 {
+		switch parts[0] {
+		case "proc", "sys", "dev":
+			return "/" + parts[0] + "/"
+		}
+	}
+	for i, part := range parts {
+		switch part {
+		case ".ssh", ".aws", ".docker":
+			return part + "/"
+		case "program files", "program files (x86)", "system volume information":
+			return part
+		}
+		if i+1 == len(parts) {
+			break
+		}
+		next := parts[i+1]
+		if part == "windows" && next == "system32" {
+			return "windows/system32"
+		}
+		if part == "etc" {
+			for _, f := range []string{"passwd", "shadow", "hosts"} {
+				if strings.HasPrefix(next, f) {
+					return "/etc/" + f
+				}
+			}
+		}
+	}
+	return ""
+}
+
 // ValidateSecurePath validates that a file path is safe from path traversal attacks.
 //
 // SECURITY PURPOSE: Prevents directory traversal attacks (CWE-22) by rejecting
@@ -1442,29 +1484,10 @@ func ValidateSecurePath(path string) error {
 	}
 
 	// SECURITY CHECK 3: System file protection
-	// Prevent access to known sensitive system files and directories
-	// Using already normalized lowerPath for consistency
-	sensitiveFiles := []string{
-		"/etc/passwd",
-		"/etc/shadow",
-		"/etc/hosts",
-		"/proc/",
-		"/sys/",
-		"/dev/",
-		"windows/system32",
-		"windows\\system32",   // Windows backslash variant
-		"\\windows\\system32", // Absolute Windows path
-		"program files",
-		"system volume information",
-		".ssh/",
-		".aws/",
-		".docker/",
-	}
-
-	for _, sensitive := range sensitiveFiles {
-		if strings.Contains(lowerPath, strings.ToLower(sensitive)) {
-			return errors.New(ErrCodeInvalidConfig, "access to system file/directory not allowed: "+sensitive)
-		}
+	// Prevent access to known sensitive system files and directories, read
+	// by the path's parts: a project's "dev" or "sys" folder is no device.
+	if place := sensitivePlace(lowerPath); place != "" {
+		return errors.New(ErrCodeInvalidConfig, "access to system file/directory not allowed: "+place)
 	}
 
 	// SECURITY CHECK 4: Windows-specific security threats
