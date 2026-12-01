@@ -466,18 +466,10 @@ func TestReload_ReportsARepeatedFailureOnce(t *testing.T) {
 	dir := t.TempDir()
 	config := writeDoc(t, filepath.Join(dir, "config.json"), `{"port": 8080}`)
 
-	backend := &handBackend{}
 	failures := make(chan error, 8)
-	settings, err := Setup("service").
+	_, backend := startByHand(t, Setup("service").
 		File(config).
-		OnError(func(err error) { failures <- err }).
-		Start()
-	if err != nil {
-		t.Fatalf("Start: %v", err)
-	}
-	defer func() { _ = settings.Close() }()
-	settings.core.reloader.backend = backend
-	_ = backend.start(settings.core.reloader.cycle)
+		OnError(func(err error) { failures <- err }))
 
 	writeDoc(t, config, `{"port": `)
 	for i := 0; i < 3; i++ {
@@ -498,6 +490,33 @@ func TestReload_ReportsARepeatedFailureOnce(t *testing.T) {
 	backend.tick()
 	if len(failures) != 1 {
 		t.Errorf("%d errors after the file went away, want 1", len(failures))
+	}
+}
+
+// TestReload_ReportsAFileWrittenAgainThatFailsAlike: the same failure from a
+// file written again is a new failure, and is said; the file staying so is
+// not said again (found in ringil 01/12: an application that fixed the file
+// on a failure never heard of the next edit that failed alike).
+func TestReload_ReportsAFileWrittenAgainThatFailsAlike(t *testing.T) {
+	dir := t.TempDir()
+	config := writeDoc(t, filepath.Join(dir, "config.json"), `{"port": 8080}`)
+
+	failures := make(chan error, 8)
+	_, backend := startByHand(t, Setup("service").
+		File(config).
+		OnError(func(err error) { failures <- err }))
+
+	writeDoc(t, config, `{"port": `)
+	backend.tick()
+	first := <-failures
+	writeDoc(t, config, `{"port":    `)
+	backend.tick()
+	backend.tick()
+	if len(failures) != 1 {
+		t.Fatalf("%d errors for a file written again that failed alike, want 1", len(failures))
+	}
+	if again := <-failures; again.Error() != first.Error() {
+		t.Fatalf("not the same failure: %q, %q", first, again)
 	}
 }
 

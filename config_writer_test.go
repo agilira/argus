@@ -220,8 +220,7 @@ func BenchmarkConfigWriterSetValue(b *testing.B) {
 		b.Fatalf("Failed to create ConfigWriter: %v", err)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		err := writer.SetValue("benchmark.key", "value")
 		if err != nil {
 			b.Fatalf("SetValue failed: %v", err)
@@ -252,8 +251,7 @@ func BenchmarkConfigWriterWriteConfig(b *testing.B) {
 		b.Fatalf("Failed to create ConfigWriter: %v", err)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		err = writer.WriteConfig()
 		if err != nil {
 			b.Fatalf("WriteConfig failed: %v", err)
@@ -794,8 +792,7 @@ func BenchmarkConfigWriterSetValueNested(b *testing.B) {
 	}
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err := writer.SetValue("database.pool.max", 100); err != nil {
 			b.Fatalf("SetValue failed: %v", err)
 		}
@@ -844,8 +841,7 @@ func BenchmarkConfigWriterDeleteValue(b *testing.B) {
 		b.Fatalf("Failed to create ConfigWriter: %v", err)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		b.StopTimer()
 		if err := writer.SetValue("doomed", 1); err != nil {
 			b.Fatalf("SetValue failed: %v", err)
@@ -863,8 +859,7 @@ func BenchmarkNewConfigWriter(b *testing.B) {
 	}
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if _, err := NewConfigWriter(configPath, FormatJSON, nil); err != nil {
 			b.Fatalf("NewConfigWriter failed: %v", err)
 		}

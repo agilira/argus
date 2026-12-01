@@ -1103,6 +1103,9 @@ func (s *sqliteAuditBackend) getEventsByLevel(stats *AuditDatabaseStats) error {
 		}
 		stats.EventsByLevel[level] = count
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to iterate level stats: %w", err)
+	}
 	return nil
 }
 
@@ -1125,6 +1128,9 @@ func (s *sqliteAuditBackend) getEventsByComponent(stats *AuditDatabaseStats) err
 			return fmt.Errorf("failed to scan component stats: %w", err)
 		}
 		stats.EventsByComponent[component] = count
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to iterate component stats: %w", err)
 	}
 	return nil
 }

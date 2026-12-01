@@ -320,10 +320,9 @@ func BenchmarkConfigBinder_Apply(b *testing.B) {
 		d1, d2, d3 time.Duration
 	)
 
-	b.ResetTimer()
 	b.ReportAllocs()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		err := BindFromConfig(config).
 			BindString(&s1, "string1").BindString(&s2, "string2").BindString(&s3, "string3").
 			BindInt(&i1, "int1").BindInt(&i2, "int2").BindInt(&i3, "int3").

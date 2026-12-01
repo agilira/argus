@@ -7,6 +7,7 @@
 package argus
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -276,7 +277,7 @@ func TestDeletingTheLastKeyOfAGroup(t *testing.T) {
 func TestYAMLEditsAreFast(t *testing.T) {
 	var b strings.Builder
 	for i := range 500 {
-		b.WriteString("# key " + strconv.Itoa(i) + "\nk" + strconv.Itoa(i) + ": " + strconv.Itoa(i) + "\n")
+		fmt.Fprintf(&b, "# key %d\nk%d: %d\n", i, i, i)
 	}
 	w, path := yamlWriter(t, b.String())
 	start := time.Now()

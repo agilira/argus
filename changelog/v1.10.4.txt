@@ -1,0 +1,45 @@
+argus v1.10.4 — a file written again is a new failure
+=====================================================
+
+Released: 2026-12-01
+Commit:   (see git log)
+Authors:  Antonio Giordano
+
+STATUS: PATCH — no API change. Two fixes: reload error deduplication
+(proven by a test that failed before it) and SQLite audit stats row
+error checks.
+
+
+FIXED
+-----
+
+1. OnError suppressed a new failure when the error text matched the
+   previous one.
+
+   The reloader deduplicated failure notifications by error message alone
+   (lastError), so a file written again that failed the same way — for
+   example, after an application reacted to a refusal or a second broken
+   edit produced the same parse error — was never reported to OnError.
+   The reloader now also records the source fingerprint at the time of
+   the failure (lastErrorPrint) and clears both on a successful cycle:
+   a file that stays broken on disk is still reported once rather than at
+   every poll, while a new write that fails alike is reported again.
+   Found in ringil.
+
+2. Audit database stats queries ignored row iteration errors.
+
+   getEventsByLevel and getEventsByComponent in the SQLite audit backend
+   returned nil after their rows.Next() loop without checking rows.Err(),
+   dropping any mid-iteration error silently. Both now check and return
+   rows.Err().
+
+
+QUALITY GATES
+-------------
+
+  gofmt -l .                      PASS (clean)
+  go vet ./...                    PASS
+  go test -race .                 PASS
+  staticcheck / errcheck / gosec  PASS
+  regression test: TestReload_ReportsAFileWrittenAgainThatFailsAlike in
+  settings_reload_test.go

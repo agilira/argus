@@ -92,8 +92,7 @@ func BenchmarkBoreasLite_WriteFileEvent(b *testing.B) {
 	}
 	copy(event.Path[:], []byte("config.json"))
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		boreas.WriteFileEvent(&event)
 	}
 }
@@ -111,8 +110,7 @@ func BenchmarkBoreasLite_WriteFileChange(b *testing.B) {
 
 	modTime := timecache.CachedTime()
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		boreas.WriteFileChange("config.json", modTime, 1024, false, false, true)
 	}
 }
@@ -132,8 +130,7 @@ func BenchmarkArgus_DirectCallback(b *testing.B) {
 		IsModify: true,
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		callback(event)
 	}
 }
@@ -258,8 +255,7 @@ func BenchmarkBoreasLite_ProcessBatch(b *testing.B) {
 		boreas.WriteFileEvent(&event)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		boreas.ProcessBatch()
 		// Refill for next iteration
 		boreas.WriteFileEvent(&event)

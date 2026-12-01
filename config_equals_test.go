@@ -178,8 +178,7 @@ func BenchmarkConfigEquals(b *testing.B) {
 		"array_key":  []string{"a", "b", "c"},
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		ConfigEquals(config1, config2)
 	}
 }

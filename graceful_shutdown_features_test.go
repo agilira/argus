@@ -333,9 +333,7 @@ func BenchmarkGracefulShutdown(b *testing.B) {
 		MaxWatchedFiles: 10,
 	}
 
-	b.ResetTimer()
-
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		watcher := New(config)
 
 		// Start (not timed)

@@ -30,8 +30,7 @@ func BenchmarkDetectFormatOptimized(b *testing.B) {
 		"service.config",         // CONFIG format
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		for _, file := range testFiles {
 			DetectFormat(file)
 		}
@@ -40,8 +39,7 @@ func BenchmarkDetectFormatOptimized(b *testing.B) {
 
 // Benchmark single file format detection (most common case)
 func BenchmarkDetectFormatSingleOptimized(b *testing.B) {
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		DetectFormat("config.json") // Most common case
 	}
 }
@@ -93,8 +91,7 @@ func BenchmarkParseConfigWithCustomParser(b *testing.B) {
 	testParser := &testParserForBenchmark{}
 	RegisterParser(testParser)
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		_, err := ParseConfig(jsonContent, FormatJSON)
 		if err != nil {
 			b.Fatal(err)
@@ -119,8 +116,7 @@ enabled: true`)
 	testParser := &testParserForBenchmark{}
 	RegisterParser(testParser)
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		_, err := ParseConfig(yamlContent, FormatYAML)
 		if err != nil {
 			b.Fatal(err)
@@ -136,8 +132,7 @@ func BenchmarkParserRegistration(b *testing.B) {
 		restoreParsers(originalParsers)
 	}()
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		// Clear and re-register to test registration performance
 		restoreParsers(nil)
 
@@ -175,8 +170,7 @@ func BenchmarkWatcherGetStatOptimized(b *testing.B) {
 		b.Logf("Failed to get stat: %v", err)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if _, err := watcher.getStat(tmpFile.Name()); err != nil {
 			b.Logf("Failed to get stat: %v", err)
 		} // Should be cache hit
@@ -214,8 +208,7 @@ func BenchmarkWatcherStatFresh(b *testing.B) {
 	}()
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if _, err := watcher.statFresh(tmpFile.Name()); err != nil {
 			b.Logf("Failed to get stat: %v", err)
 		}
@@ -261,8 +254,7 @@ func BenchmarkWatcherPollFiles(b *testing.B) {
 		}
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		watcher.pollFiles()
 	}
 }

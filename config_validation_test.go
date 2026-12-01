@@ -581,18 +581,16 @@ func TestValidationResult_Complete(t *testing.T) {
 // Benchmark validation performance
 func BenchmarkConfig_Validate(b *testing.B) {
 	config := (&Config{}).WithDefaults()
-	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		_ = config.Validate()
 	}
 }
 
 func BenchmarkConfig_ValidateDetailed(b *testing.B) {
 	config := (&Config{}).WithDefaults()
-	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		_ = config.ValidateDetailed()
 	}
 }

@@ -31,10 +31,8 @@ func BenchmarkBoreasLite_SingleEvent(b *testing.B) {
 	}
 	copy(event.Path[:], []byte("test.json"))
 
-	b.ResetTimer()
-
 	// Simulate real scenario: write 1 event, process immediately
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		// Write single event (like 1-file scenario)
 		if !boreas.WriteFileEvent(&event) {
 			b.Fatal("Failed to write event")

@@ -522,8 +522,7 @@ func BenchmarkWatchDirectory_Scan(b *testing.B) {
 		_ = os.WriteFile(filePath, []byte("key: value\n"), 0o600)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		watcher, err := WatchDirectory(tmpDir, DirectoryWatchOptions{
 			Patterns: []string{"*.yaml"},
 		}, func(update DirectoryConfigUpdate) {})

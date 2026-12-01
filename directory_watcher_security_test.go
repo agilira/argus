@@ -675,7 +675,7 @@ func TestDirectoryWatcher_Security_ConcurrentAccess(t *testing.T) {
 	// Create initial files
 	for i := 0; i < 10; i++ {
 		filePath := filepath.Join(tmpDir, fmt.Sprintf("config%d.yaml", i))
-		if err := os.WriteFile(filePath, []byte(fmt.Sprintf("id: %d\n", i)), 0o600); err != nil {
+		if err := os.WriteFile(filePath, fmt.Appendf(nil, "id: %d\n", i), 0o600); err != nil {
 			t.Fatalf("Failed to create file: %v", err)
 		}
 	}
@@ -713,7 +713,7 @@ func TestDirectoryWatcher_Security_ConcurrentAccess(t *testing.T) {
 		go func(id int) {
 			defer wg.Done()
 			filePath := filepath.Join(tmpDir, fmt.Sprintf("config%d.yaml", id))
-			_ = os.WriteFile(filePath, []byte(fmt.Sprintf("updated: %d\n", id)), 0o600)
+			_ = os.WriteFile(filePath, fmt.Appendf(nil, "updated: %d\n", id), 0o600)
 		}(i)
 	}
 
@@ -743,8 +743,10 @@ func BenchmarkDirectoryWatcher_Security_PathValidation(b *testing.B) {
 		strings.Repeat("a/", 50) + "../" + strings.Repeat("../", 50),
 	}
 
-	for i := 0; i < b.N; i++ {
+	i := 0
+	for b.Loop() {
 		path := maliciousPaths[i%len(maliciousPaths)]
+		i++
 		_, _ = WatchDirectory(path, DirectoryWatchOptions{
 			Patterns: []string{"*.yaml"},
 		}, func(update DirectoryConfigUpdate) {})

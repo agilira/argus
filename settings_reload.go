@@ -144,9 +144,14 @@ type reloader struct {
 	// elapse at all.
 	now func() time.Time
 
-	// lastError is the failure already reported. A file that stays broken is
-	// worth saying once, not at every poll.
-	lastError string
+	// lastError is the failure already reported, and lastErrorPrint what the
+	// paths looked like then. A file that stays broken is worth saying once,
+	// not at every poll; a file written again that fails the same way is a
+	// new failure, and is said again (found in ringil 01/12: an application
+	// that answers a failure by fixing the file never heard of the next
+	// edit that failed alike).
+	lastError      string
+	lastErrorPrint string
 
 	// refusal is the last candidate that did not become a revision, readable
 	// without the lock: Explain is what a debug endpoint calls, and a cycle
@@ -404,10 +409,10 @@ func (r *reloader) fail(err error) cycleOutcome {
 	})
 
 	message := err.Error()
-	if message == r.lastError {
+	if message == r.lastError && r.lastPrint == r.lastErrorPrint {
 		return cycleOutcome{err: err}
 	}
-	r.lastError = message
+	r.lastError, r.lastErrorPrint = message, r.lastPrint
 
 	return cycleOutcome{err: err, report: true}
 }
@@ -429,7 +434,7 @@ func (r *reloader) stillRefused() {
 // succeed records a cycle that came to an end without an error. The state says
 // what is true now, so a refusal that has been overtaken is gone.
 func (r *reloader) succeed() {
-	r.lastError = ""
+	r.lastError, r.lastErrorPrint = "", ""
 	r.refusal.Store(nil)
 }
 

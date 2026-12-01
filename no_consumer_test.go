@@ -62,9 +62,7 @@ func BenchmarkArgus_NoConsumer(b *testing.B) {
 		_ = level + ": " + message
 	}
 
-	b.ResetTimer()
-
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		logEntry("INFO", "Request processed")
 	}
 

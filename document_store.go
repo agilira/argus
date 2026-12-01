@@ -121,7 +121,7 @@ func (s *documentStore) load() (map[DocumentID]Document, []documentSkip, error) 
 						existing.Path+" and "+match)
 			}
 
-			doc, reason := s.read(source, root, id, match)
+			doc, reason := s.read(root, id, match)
 			if reason != "" {
 				if source.required {
 					return nil, nil, errors.New(ErrCodeInvalidDocument,
@@ -152,7 +152,7 @@ func (s *documentStore) load() (map[DocumentID]Document, []documentSkip, error) 
 // Every refusal is a reason rather than an error because the caller decides
 // what it means: nothing for an optional document, a refused candidate for a
 // required one.
-func (s *documentStore) read(source documentSource, root string, id DocumentID, path string) (Document, string) {
+func (s *documentStore) read(root string, id DocumentID, path string) (Document, string) {
 	real, err := filepath.EvalSymlinks(path)
 	if err != nil {
 		// A dangling link, a loop, or a file that vanished after the scan.

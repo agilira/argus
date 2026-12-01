@@ -285,8 +285,7 @@ func BenchmarkAuditLogger_Log(b *testing.B) {
 	defer func() { _ = logger.Close() }()
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		logger.LogFileWatch("file_changed", "/etc/app/config.json")
 	}
 }
@@ -310,8 +309,7 @@ func BenchmarkAuditLogger_LogConfigChange(b *testing.B) {
 	newCfg := map[string]interface{}{"port": 9090, "debug": true}
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		logger.LogConfigChange("/etc/app/config.json", oldCfg, newCfg)
 	}
 }
