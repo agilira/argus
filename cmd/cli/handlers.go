@@ -332,6 +332,9 @@ func (m *Manager) handleWatch(ctx *orpheus.Context) error {
 	if err != nil {
 		return errors.New(argus.ErrCodeInvalidConfig, fmt.Sprintf("invalid interval: %v", err))
 	}
+	if interval <= 0 {
+		return errors.New(argus.ErrCodeInvalidConfig, fmt.Sprintf("invalid interval: %s must be greater than zero", intervalStr))
+	}
 
 	fmt.Printf("Watching %s (interval: %v)\n", filePath, interval)
 	fmt.Println("Press Ctrl+C to stop...")
@@ -413,6 +416,10 @@ func (m *Manager) handleAuditCleanup(ctx *orpheus.Context) error {
 func (m *Manager) handleBenchmark(ctx *orpheus.Context) error {
 	iterations := ctx.GetFlagInt("iterations")
 	operation := ctx.GetFlagString("operation")
+
+	if iterations < 1 {
+		return errors.New(argus.ErrCodeInvalidConfig, fmt.Sprintf("invalid iterations: %d must be at least 1", iterations))
+	}
 
 	fmt.Printf("🏃 Running %s benchmark (%d iterations)...\n", operation, iterations)
 	fmt.Printf("⚡ Powered by Orpheus framework (7x-53x faster than alternatives)\n")
